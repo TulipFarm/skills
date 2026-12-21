@@ -36,10 +36,10 @@ test('builds deterministic manifest, content-addressed bundle, and Cloudflare he
       isPreview: false,
     });
 
-    assert.equal(first.manifest.skillCount, 5);
+    assert.equal(first.manifest.skillCount, 6);
     assert.deepEqual(
       first.manifest.skills.map(skill => skill.id),
-      ['code-review', 'coding', 'frontend', 'reliability', 'security-review'],
+      ['code-review', 'coding', 'frontend', 'lint', 'reliability', 'security-review'],
     );
     assert.equal(first.manifest.bundleSha256, second.manifest.bundleSha256);
     assert.equal(Buffer.compare(first.bundleBytes, second.bundleBytes), 0);
@@ -120,7 +120,7 @@ test('rejects Built-in Skill ID collisions and duplicate slugs across categories
   }
 });
 
-test('rejects scripts directories and SKILL.md files over 500 lines', async () => {
+test('rejects disallowed directories, unsupported script extensions, and SKILL.md files over 500 lines', async () => {
   const dir = await createTempRepo();
   try {
     await writeFile(
@@ -128,8 +128,13 @@ test('rejects scripts directories and SKILL.md files over 500 lines', async () =
       ['---', 'name: demo-skill', 'description: Valid skill.', '---', '', '# Valid', ''].join('\n'),
       'utf8',
     );
-    await mkdir(join(dir, 'skills', 'engineering', 'demo-skill', 'scripts'), { recursive: true });
+    await mkdir(join(dir, 'skills', 'engineering', 'demo-skill', 'assets'), { recursive: true });
     await assert.rejects(() => collectAndValidateSkills(dir), /is not allowed/);
+
+    await rm(join(dir, 'skills', 'engineering', 'demo-skill', 'assets'), { recursive: true, force: true });
+    await mkdir(join(dir, 'skills', 'engineering', 'demo-skill', 'scripts'), { recursive: true });
+    await writeFile(join(dir, 'skills', 'engineering', 'demo-skill', 'scripts', 'run.exe'), 'nope', 'utf8');
+    await assert.rejects(() => collectAndValidateSkills(dir), /does not match allowed script path grammar/);
 
     await rm(join(dir, 'skills', 'engineering', 'demo-skill', 'scripts'), { recursive: true, force: true });
     const tooLong = ['---', 'name: demo-skill', 'description: Too long.', '---', '', ...Array(500).fill('line')].join(

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const referencePathPattern = /^references\/[a-z0-9][a-z0-9-]*\.md$/;
+export const scriptPathPattern = /^scripts\/[a-z0-9][a-z0-9._-]*\.(?:sh|bash|py|js|mjs|cjs)$/;
 export const sha256Pattern = /^[a-f0-9]{64}$/;
 export const commitShaPattern = /^[a-f0-9]{40}$/;
 
@@ -10,6 +11,7 @@ export const MAX_SKILL_MD_BYTES = 65_536;
 export const MAX_SKILL_MD_LINES = 500;
 export const MAX_SKILL_BODY_CHARS = 32_000;
 export const MAX_REFERENCE_BYTES = 1_048_576;
+export const MAX_SCRIPT_BYTES = 262_144;
 
 const forbiddenMetadataKeys = new Set(['title', 'tools']);
 
@@ -40,6 +42,13 @@ export const bundleReferenceSchema = z.strictObject({
   bytes: z.number().int().min(0),
 });
 
+export const bundleScriptSchema = z.strictObject({
+  path: z.string().regex(scriptPathPattern),
+  text: z.string(),
+  sha256: z.string().regex(sha256Pattern),
+  bytes: z.number().int().min(0),
+});
+
 export const bundleSkillSchema = z.strictObject({
   id: z.string().min(1).max(64).regex(slugPattern),
   category: z.string().min(1).max(64).regex(slugPattern),
@@ -47,6 +56,7 @@ export const bundleSkillSchema = z.strictObject({
   metadata: skillMetadataSchema,
   skillMd: bundleFileSchema,
   references: z.array(bundleReferenceSchema),
+  scripts: z.array(bundleScriptSchema).default([]),
 });
 
 export const skillsBundleSchema = z.strictObject({
