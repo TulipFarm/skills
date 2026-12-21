@@ -36,10 +36,19 @@ test('builds deterministic manifest, content-addressed bundle, and Cloudflare he
       isPreview: false,
     });
 
-    assert.equal(first.manifest.skillCount, 6);
+    assert.equal(first.manifest.skillCount, 8);
     assert.deepEqual(
       first.manifest.skills.map(skill => skill.id),
-      ['code-review', 'coding', 'frontend', 'lint', 'reliability', 'security-review'],
+      [
+        'code-review',
+        'coding',
+        'frontend',
+        'integration-forge',
+        'lint',
+        'reliability',
+        'security-review',
+        'skill-creator',
+      ],
     );
     assert.equal(first.manifest.bundleSha256, second.manifest.bundleSha256);
     assert.equal(Buffer.compare(first.bundleBytes, second.bundleBytes), 0);
